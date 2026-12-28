@@ -1,0 +1,550 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#080b0a">
+<title>DART AI 4.0</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #080b0a;
+  color: white;
+  font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+.screen {
+  display: none;
+  min-height: 100vh;
+}
+
+.screen.active {
+  display: flex;
+}
+
+/* EINSTELLUNGEN */
+
+#settings {
+  flex-direction: column;
+  justify-content: center;
+  padding: 25px;
+  max-width: 500px;
+  margin: auto;
+  width: 100%;
+}
+
+.logo {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.logo h1 {
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.logo span {
+  color: #a4ff42;
+}
+
+.logo p {
+  color: #849087;
+  margin-top: 8px;
+  letter-spacing: 3px;
+  font-size: 11px;
+}
+
+.group {
+  margin-bottom: 20px;
+}
+
+.group label {
+  display: block;
+  color: #a4ff42;
+  font-size: 12px;
+  margin-bottom: 9px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+input, select {
+  width: 100%;
+  padding: 15px;
+  background: #171d19;
+  color: white;
+  border: 1px solid #303b32;
+  border-radius: 12px;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: #a4ff42;
+}
+
+.zoom-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.zoom-value {
+  color: #a4ff42;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+input[type="range"] {
+  padding: 0;
+  accent-color: #a4ff42;
+  border: 0;
+  background: transparent;
+}
+
+.zoom-description {
+  color: #89938b;
+  font-size: 11px;
+  margin-top: 9px;
+}
+
+.start {
+  width: 100%;
+  padding: 18px;
+  border: 0;
+  border-radius: 14px;
+  background: #a4ff42;
+  color: #10150d;
+  font-weight: 900;
+  letter-spacing: 2px;
+  margin-top: 15px;
+}
+
+.start:disabled {
+  opacity: .5;
+}
+
+#cameraStatus {
+  text-align: center;
+  font-size: 12px;
+  color: #87918a;
+  margin-top: 15px;
+}
+
+/* SPIELANSICHT */
+
+#game {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  flex-direction: column;
+  background: black;
+}
+
+#camera {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #080b0a;
+}
+
+.overlay {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 22px 18px;
+  pointer-events: none;
+}
+
+.score-panel {
+  background: rgba(5, 10, 7, .82);
+  border: 1px solid rgba(164,255,66,.35);
+  border-radius: 18px;
+  padding: 16px;
+  backdrop-filter: blur(12px);
+  text-align: center;
+  max-width: 290px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.player {
+  color: #a4ff42;
+  font-size: 13px;
+  letter-spacing: 2px;
+  font-weight: bold;
+}
+
+.remaining {
+  font-size: clamp(65px, 17vw, 100px);
+  font-weight: 900;
+  line-height: 1.1;
+  margin: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mode {
+  color: #9da69f;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.bottom-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+}
+
+.info {
+  background: rgba(5,10,7,.82);
+  padding: 12px 16px;
+  border-radius: 13px;
+  backdrop-filter: blur(10px);
+}
+
+.info small {
+  color: #a4ff42;
+  display: block;
+  font-size: 10px;
+  margin-bottom: 5px;
+  letter-spacing: 1px;
+}
+
+.info strong {
+  font-size: 23px;
+}
+
+@media (max-width: 380px) {
+  .remaining {
+    font-size: 65px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- EINSTELLUNGEN -->
+
+<section id="settings" class="screen active">
+
+  <div class="logo">
+    <h1>DART <span>AI</span></h1>
+    <p>VERSION 4.0</p>
+  </div>
+
+  <div class="group">
+    <label>SPIELMODUS</label>
+    <select id="gameMode">
+      <option value="501">501</option>
+      <option value="301">301</option>
+      <option value="701">701</option>
+    </select>
+  </div>
+
+  <div class="group">
+    <label>SPIELERANZAHL</label>
+    <select id="playerCount">
+      <option value="1">1 Spieler</option>
+      <option value="2">2 Spieler</option>
+      <option value="3">3 Spieler</option>
+      <option value="4">4 Spieler</option>
+    </select>
+  </div>
+
+  <div class="group">
+    <label>SPIELERNAME</label>
+    <input id="player1" value="Spieler 1" maxlength="20">
+  </div>
+
+  <div class="group">
+    <label>DOUBLE OUT</label>
+    <select id="doubleOut">
+      <option value="yes">Aktiviert</option>
+      <option value="no">Deaktiviert</option>
+    </select>
+  </div>
+
+  <!-- KAMERA ZOOM -->
+
+  <div class="group">
+
+    <div class="zoom-header">
+      <label>KAMERA ZOOM</label>
+      <span class="zoom-value" id="zoomValue">1.0x</span>
+    </div>
+
+    <input
+      type="range"
+      id="zoomSlider"
+      min="1"
+      max="5"
+      step="0.1"
+      value="1"
+    >
+
+    <p class="zoom-description" id="zoomDescription">
+      Kamera-Zoom wird nach dem Kamerastart angepasst.
+    </p>
+
+  </div>
+
+  <button class="start" id="startButton" onclick="startGame()">
+    SPIEL STARTEN →
+  </button>
+
+  <p id="cameraStatus">
+    Kamera wird erst beim Spielstart aktiviert.
+  </p>
+
+</section>
+
+<!-- SPIEL -->
+
+<section id="game" class="screen">
+
+  <video id="camera" autoplay muted playsinline></video>
+
+  <div class="overlay">
+
+    <div class="score-panel">
+
+      <div class="player" id="activePlayer">
+        SPIELER 1
+      </div>
+
+      <div class="remaining" id="remaining">
+        501
+      </div>
+
+      <div class="mode" id="modeLabel">
+        501 DOUBLE OUT
+      </div>
+
+    </div>
+
+    <div class="bottom-panel">
+
+      <div class="info">
+        <small>GEWORFENE PUNKTE</small>
+        <strong id="thrown">0</strong>
+      </div>
+
+      <div class="info">
+        <small>RESTSCORE</small>
+        <strong id="lastScore">501</strong>
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+<script>
+
+let stream = null;
+let players = [];
+let currentPlayer = 0;
+let startingScore = 501;
+let doubleOutEnabled = true;
+let cameraTrack = null;
+let supportedZoom = {
+  min: 1,
+  max: 1,
+  step: 0.1
+};
+
+const zoomSlider = document.getElementById("zoomSlider");
+const zoomValue = document.getElementById("zoomValue");
+const zoomDescription = document.getElementById("zoomDescription");
+
+zoomSlider.addEventListener("input", () => {
+  zoomValue.textContent =
+    Number(zoomSlider.value).toFixed(1) + "x";
+});
+
+async function startGame() {
+
+  const button = document.getElementById("startButton");
+  const status = document.getElementById("cameraStatus");
+
+  button.disabled = true;
+  button.textContent = "KAMERA WIRD GESTARTET ...";
+
+  try {
+
+    stream = await navigator.mediaDevices.getUserMedia({
+
+      audio: false,
+
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
+      }
+
+    });
+
+    cameraTrack = stream.getVideoTracks()[0];
+
+    const camera = document.getElementById("camera");
+
+    camera.srcObject = stream;
+
+    await camera.play();
+
+    // Tatsächlich unterstützte Zoomstufen ermitteln
+
+    const capabilities = cameraTrack.getCapabilities();
+
+    if (capabilities.zoom) {
+
+      supportedZoom.min = capabilities.zoom.min;
+      supportedZoom.max = capabilities.zoom.max;
+      supportedZoom.step = capabilities.zoom.step || 0.1;
+
+      zoomSlider.min = supportedZoom.min;
+      zoomSlider.max = supportedZoom.max;
+      zoomSlider.step = supportedZoom.step;
+
+      const selectedZoom = Math.min(
+        supportedZoom.max,
+        Math.max(
+          supportedZoom.min,
+          Number(zoomSlider.value)
+        )
+      );
+
+      zoomSlider.value = selectedZoom;
+
+      zoomValue.textContent =
+        Number(selectedZoom).toFixed(1) + "x";
+
+      await cameraTrack.applyConstraints({
+        advanced: [{
+          zoom: selectedZoom
+        }]
+      });
+
+      zoomDescription.textContent =
+        "Unterstützter Kamerazoom: " +
+        supportedZoom.min + "x bis " +
+        supportedZoom.max + "x";
+
+    } else {
+
+      zoomDescription.textContent =
+        "Hardware-Zoom wird von diesem Browser nicht bereitgestellt.";
+
+    }
+
+    // Spieleinstellungen übernehmen
+
+    startingScore = Number(
+      document.getElementById("gameMode").value
+    );
+
+    doubleOutEnabled =
+      document.getElementById("doubleOut").value === "yes";
+
+    const count = Number(
+      document.getElementById("playerCount").value
+    );
+
+    players = [];
+
+    for (let i = 0; i < count; i++) {
+
+      let name = i === 0
+        ? document.getElementById("player1").value.trim()
+        : "Spieler " + (i + 1);
+
+      players.push({
+
+        name: name || "Spieler " + (i + 1),
+        score: startingScore
+
+      });
+
+    }
+
+    currentPlayer = 0;
+
+    updateDisplay();
+
+    document.getElementById("settings")
+      .classList.remove("active");
+
+    document.getElementById("game")
+      .classList.add("active");
+
+  } catch (error) {
+
+    status.textContent =
+      "Fehler: " + error.message;
+
+    button.disabled = false;
+    button.textContent = "ERNEUT VERSUCHEN";
+
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      stream = null;
+    }
+
+  }
+
+}
+
+function updateDisplay() {
+
+  const player = players[currentPlayer];
+
+  document.getElementById("activePlayer").textContent =
+    player.name.toUpperCase();
+
+  document.getElementById("remaining").textContent =
+    player.score;
+
+  document.getElementById("lastScore").textContent =
+    player.score;
+
+  document.getElementById("modeLabel").textContent =
+    startingScore +
+    (doubleOutEnabled ? " DOUBLE OUT" : "");
+
+  document.getElementById("thrown").textContent = "0";
+
+}
+
+window.addEventListener("pagehide", () => {
+
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+  }
+
+});
+
+</script>
+
+</body>
+</html>
